@@ -3,545 +3,373 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Bio Link — Персональная страница</title>
-    <!-- Tailwind CSS -->
+    <title>Bio Link</title>
     <script src="https://cdn.tailwindcss.com"></script>
-    <!-- Three.js -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-    <!-- Google Fonts: Inter & JetBrains Mono -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
-    
     <script>
-        tailwind.config = {
-            darkMode: 'class',
-            theme: {
-                extend: {
-                    fontFamily: {
-                        sans: ['Inter', 'sans-serif'],
-                        mono: ['JetBrains Mono', 'monospace'],
-                    },
-                    colors: {
-                        obsidian: '#07070a',
-                        surface: 'rgba(18, 18, 24, 0.55)',
-                    }
-                }
-            }
-        }
+        tailwind.config = { darkMode: 'class', theme: { extend: { fontFamily: { sans: ['Inter', 'sans-serif'], mono: ['JetBrains Mono', 'monospace'] } } } }
     </script>
-
     <style>
-        :root {
-            --bg-blur: 14px;
-            --bg-dim: 0.45;
-            --accent-glow: rgba(148, 163, 184, 0.18);
-        }
-
-        * {
-            box-sizing: border-box;
-            -webkit-tap-highlight-color: transparent;
-        }
-
-        body {
-            background-color: #07070a;
-            color: #f4f4f6;
-            font-family: 'Inter', sans-serif;
-            overflow-x: hidden;
-            margin: 0;
-            min-height: 100vh;
-        }
-
-        /* Слои фона */
-        #media-bg-container {
-            position: fixed;
-            inset: 0;
-            z-index: 0;
-            overflow: hidden;
-            pointer-events: none;
-        }
-
-        #bg-image, #bg-video {
-            width: 100%;
-            height: 100%;
-            object-fit: cover;
-            transform: scale(1.03);
-            transition: opacity 0.5s ease;
-        }
-
-        /* Пресеты CSS фона */
-        .preset-gradient {
-            background: radial-gradient(circle at 20% 20%, #161822 0%, #07070a 55%),
-                        radial-gradient(circle at 80% 80%, #111625 0%, #07070a 60%);
-        }
-
-        .preset-grid {
-            background-color: #07070a;
-            background-image: 
-                linear-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 1px),
-                linear-gradient(90deg, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
-            background-size: 44px 44px;
-            background-position: center center;
-        }
-
-        /* Three.js Canvas */
-        #three-canvas {
-            position: fixed;
-            inset: 0;
-            z-index: 1;
-            pointer-events: none;
-            transition: opacity 0.6s ease;
-        }
-
-        /* Слой размытия и затемнения */
-        #backdrop-filter-layer {
-            position: fixed;
-            inset: 0;
-            z-index: 2;
-            backdrop-filter: blur(var(--bg-blur));
-            -webkit-backdrop-filter: blur(var(--bg-blur));
-            background-color: rgba(7, 7, 10, var(--bg-dim));
-            pointer-events: none;
-            transition: background-color 0.2s ease;
-        }
-
-        /* Основной контент */
-        #app-wrapper {
-            position: relative;
-            z-index: 10;
-            min-height: 100vh;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            padding: 2rem 1rem;
-        }
-
-        /* Glassmorphism карточка с 3D tilt */
-        .glass-card {
-            background: rgba(16, 16, 22, 0.58);
-            backdrop-filter: blur(22px);
-            -webkit-backdrop-filter: blur(22px);
-            border: 1px solid rgba(255, 255, 255, 0.08);
-            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.75),
-                        inset 0 1px 0 0 rgba(255, 255, 255, 0.08);
-            transform-style: preserve-3d;
-            transition: transform 0.15s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.3s ease;
-        }
-
-        /* Кнопки социальных сетей */
-        .social-link-btn {
-            position: relative;
-            background: rgba(255, 255, 255, 0.03);
-            border: 1px solid rgba(255, 255, 255, 0.07);
-            transition: all 0.28s cubic-bezier(0.22, 1, 0.36, 1);
-            overflow: hidden;
-        }
-
-        .social-link-btn::before {
-            content: '';
-            position: absolute;
-            inset: 0;
-            background: radial-gradient(circle at var(--mouse-x, 50%) var(--mouse-y, 50%), rgba(255, 255, 255, 0.11), transparent 70%);
-            opacity: 0;
-            transition: opacity 0.3s ease;
-            pointer-events: none;
-        }
-
-        .social-link-btn:hover {
-            background: rgba(255, 255, 255, 0.065);
-            border-color: rgba(255, 255, 255, 0.18);
-            transform: translateY(-2px);
-            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.5), 0 0 15px var(--accent-glow);
-        }
-
-        .social-link-btn:hover::before {
-            opacity: 1;
-        }
-
-        .social-link-btn:active {
-            transform: translateY(0px) scale(0.99);
-        }
-
-        /* Анимация появления элементов */
-        @keyframes fadeUp {
-            from {
-                opacity: 0;
-                transform: translateY(14px);
-            }
-            to {
-                opacity: 1;
-                transform: translateY(0);
-            }
-        }
-
-        .animate-fade-up {
-            animation: fadeUp 0.65s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-            opacity: 0;
-        }
-
-        /* Эквалайзер */
-        .eq-bar {
-            width: 2.5px;
-            background: #e4e4e7;
-            border-radius: 99px;
-            transition: height 0.12s ease;
-        }
-
-        /* Кастомные ползунки */
-        input[type="range"] {
-            -webkit-appearance: none;
-            appearance: none;
-            background: rgba(255, 255, 255, 0.1);
-            height: 4px;
-            border-radius: 99px;
-            outline: none;
-        }
-
-        input[type="range"]::-webkit-slider-thumb {
-            -webkit-appearance: none;
-            appearance: none;
-            width: 14px;
-            height: 14px;
-            border-radius: 50%;
-            background: #ffffff;
-            cursor: pointer;
-            box-shadow: 0 0 10px rgba(255, 255, 255, 0.5);
-            transition: transform 0.15s ease;
-        }
-
-        input[type="range"]::-webkit-slider-thumb:hover {
-            transform: scale(1.2);
-        }
-
-        /* Кастомный скроллбар для панели настроек */
-        ::-webkit-scrollbar {
-            width: 5px;
-        }
-        ::-webkit-scrollbar-track {
-            background: transparent;
-        }
-        ::-webkit-scrollbar-thumb {
-            background: rgba(255, 255, 255, 0.15);
-            border-radius: 99px;
-        }
-        ::-webkit-scrollbar-thumb:hover {
-            background: rgba(255, 255, 255, 0.28);
-        }
-
-        /* Визуальные оверлеи (Виньетка и CRT Сканлайны) */
-        #fx-canvas {
-            position: fixed;
-            inset: 0;
-            z-index: 3;
-            pointer-events: none;
-        }
-
-        #fx-vignette {
-            position: fixed;
-            inset: 0;
-            z-index: 4;
-            pointer-events: none;
-            background: radial-gradient(circle at center, transparent 48%, rgba(0, 0, 0, 0.85) 100%);
-            transition: opacity 0.4s ease;
-        }
-
-        #fx-scanlines {
-            position: fixed;
-            inset: 0;
-            z-index: 5;
-            pointer-events: none;
-            background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.32) 50%),
-                        linear-gradient(90deg, rgba(255, 0, 0, 0.03), rgba(0, 255, 0, 0.01), rgba(0, 0, 255, 0.03));
-            background-size: 100% 3px, 6px 100%;
-            transition: opacity 0.4s ease;
-        }
-
-        /* Кастомный курсор */
-        #cursor-canvas {
-            position: fixed;
-            inset: 0;
-            z-index: 9999;
-            pointer-events: none;
-        }
-
-        body.hide-native-cursor,
-        body.hide-native-cursor a,
-        body.hide-native-cursor button,
-        body.hide-native-cursor input,
-        body.hide-native-cursor select,
-        body.hide-native-cursor label {
-            cursor: none !important;
-        }
-
-        /* Анимация тряски при неверном PIN */
-        @keyframes shake {
-            0%, 100% { transform: translateX(0); }
-            20%, 60% { transform: translateX(-6px); }
-            40%, 80% { transform: translateX(6px); }
-        }
-        .animate-shake {
-            animation: shake 0.35s ease-in-out;
-        }
+        :root { --bg-blur: 14px; --bg-dim: 0.45; }
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+        body { background-color: #07070a; color: #f4f4f6; font-family: 'Inter', sans-serif; overflow-x: hidden; margin: 0; min-height: 100vh; }
+        #media-bg-container { position: fixed; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; }
+        #bg-image, #bg-video { width: 100%; height: 100%; object-fit: cover; }
+        .preset-gradient { background: radial-gradient(circle at 20% 20%, #161822 0%, #07070a 55%), radial-gradient(circle at 80% 80%, #111625 0%, #07070a 60%); }
+        .preset-grid { background-color: #07070a; background-image: linear-gradient(rgba(255,255,255,.03) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.03) 1px, transparent 1px); background-size: 44px 44px; }
+        #three-canvas { position: fixed; inset: 0; z-index: 1; pointer-events: none; }
+        #backdrop-filter-layer { position: fixed; inset: 0; z-index: 2; backdrop-filter: blur(var(--bg-blur)); background-color: rgba(7, 7, 10, var(--bg-dim)); pointer-events: none; }
+        #app-wrapper { position: relative; z-index: 10; min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 2rem 1rem; }
+        .glass-card { background: rgba(16, 16, 22, 0.58); backdrop-filter: blur(22px); border: 1px solid rgba(255, 255, 255, 0.08); box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.75); transform-style: preserve-3d; transition: transform 0.15s ease; }
+        .social-link-btn { background: rgba(255, 255, 255, 0.03); border: 1px solid rgba(255, 255, 255, 0.07); transition: all 0.2s ease; }
+        .social-link-btn:hover { background: rgba(255, 255, 255, 0.065); border-color: rgba(255, 255, 255, 0.18); transform: translateY(-2px); }
+        .animate-fade-up { animation: fadeUp 0.65s cubic-bezier(0.16, 1, 0.3, 1) forwards; opacity: 0; }
+        @keyframes fadeUp { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: translateY(0); } }
+        input[type="range"] { -webkit-appearance: none; background: rgba(255, 255, 255, 0.1); height: 4px; border-radius: 99px; outline: none; }
+        input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 14px; height: 14px; border-radius: 50%; background: #fff; cursor: pointer; }
+        ::-webkit-scrollbar { width: 5px; }
+        ::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.15); border-radius: 99px; }
+        #fx-canvas { position: fixed; inset: 0; z-index: 3; pointer-events: none; }
+        #fx-vignette { position: fixed; inset: 0; z-index: 4; pointer-events: none; background: radial-gradient(circle at center, transparent 48%, rgba(0,0,0,0.85) 100%); opacity: 0; transition: opacity 0.4s; }
+        #fx-scanlines { position: fixed; inset: 0; z-index: 5; pointer-events: none; background: linear-gradient(rgba(18,16,16,0) 50%, rgba(0,0,0,0.32) 50%); background-size: 100% 3px; opacity: 0; transition: opacity 0.4s; }
+        #cursor-canvas { position: fixed; inset: 0; z-index: 9999; pointer-events: none; }
+        body.hide-native-cursor, body.hide-native-cursor a, body.hide-native-cursor button { cursor: none !important; }
+        .animate-shake { animation: shake 0.35s ease-in-out; }
+        @keyframes shake { 0%, 100% { transform: translateX(0); } 20%, 60% { transform: translateX(-6px); } 40%, 80% { transform: translateX(6px); } }
     </style>
 </head>
 <body>
-
-    <!-- Экран блокировки всего сайта (Gate / Lock Screen) -->
     <div id="site-gate-screen" class="fixed inset-0 z-[100] bg-[#07070a]/95 backdrop-blur-3xl hidden flex-col items-center justify-center p-6 text-center">
         <div class="glass-card w-full max-w-[360px] rounded-3xl p-8 space-y-5">
-            <div class="w-12 h-12 rounded-2xl bg-white/[0.06] border border-white/10 mx-auto flex items-center justify-center text-zinc-200">
-                <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/>
-                </svg>
-            </div>
-            <div>
-                <h2 class="text-lg font-semibold text-white">Приватный профиль</h2>
-                <p id="gate-hint-text" class="text-xs text-zinc-400 mt-1">Введите секретный ключ для доступа к странице</p>
-            </div>
+            <h2 class="text-lg font-semibold text-white">Приватный профиль</h2>
+            <p id="gate-hint-text" class="text-xs text-zinc-400">Введите ключ</p>
             <form id="site-gate-form" class="space-y-3">
-                <input id="site-gate-input" type="password" placeholder="••••••••" autocomplete="off" class="w-full bg-white/[0.05] border border-white/10 rounded-xl px-4 py-3 text-center text-sm tracking-widest text-white focus:outline-none focus:border-white/30">
-                <button type="submit" class="w-full py-2.5 rounded-xl bg-white text-black hover:bg-zinc-200 text-xs font-semibold transition">
-                    Войти
-                </button>
+                <input id="site-gate-input" type="password" placeholder="••••••••" class="w-full bg-white/[0.05] border border-white/10 rounded-xl px-4 py-3 text-center text-sm text-white focus:outline-none">
+                <button type="submit" class="w-full py-2.5 rounded-xl bg-white text-black font-semibold transition">Войти</button>
             </form>
         </div>
     </div>
 
-    <!-- Модальное окно ввода PIN-кода администратора -->
     <div id="admin-pin-modal" class="fixed inset-0 z-[90] bg-black/75 backdrop-blur-md hidden items-center justify-center p-4">
         <div id="admin-pin-box" class="glass-card w-full max-w-[340px] rounded-3xl p-7 space-y-4 text-center">
-            <div class="w-11 h-11 rounded-2xl bg-white/[0.06] border border-white/10 mx-auto flex items-center justify-center text-zinc-200">
-                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z"/>
-                </svg>
-            </div>
-            <div>
-                <h3 class="text-base font-semibold text-white">Режим владельца</h3>
-                <p class="text-[11px] text-zinc-400 mt-1">Введите PIN-код для доступа к настройкам</p>
-            </div>
+            <h3 class="text-base font-semibold text-white">Режим владельца</h3>
+            <p class="text-[11px] text-zinc-400">Введите PIN (по умолчанию 1234)</p>
             <form id="admin-pin-form" class="space-y-3">
-                <input id="admin-pin-input" type="password" inputmode="numeric" placeholder="PIN-код" autocomplete="off" class="w-full bg-white/[0.05] border border-white/10 rounded-xl px-4 py-2.5 text-center text-base font-mono tracking-[0.35em] text-white focus:outline-none focus:border-white/30">
-                <div class="grid grid-cols-2 gap-2 pt-1">
-                    <button type="button" id="cancel-pin-btn" class="py-2 rounded-xl bg-white/5 hover:bg-white/10 text-xs text-zinc-300 transition">Отмена</button>
-                    <button type="submit" class="py-2 rounded-xl bg-white text-black hover:bg-zinc-200 text-xs font-semibold transition">Открыть</button>
+                <input id="admin-pin-input" type="password" inputmode="numeric" placeholder="PIN" class="w-full bg-white/[0.05] border border-white/10 rounded-xl px-4 py-2.5 text-center text-base font-mono text-white focus:outline-none">
+                <div class="grid grid-cols-2 gap-2">
+                    <button type="button" id="cancel-pin-btn" class="py-2 rounded-xl bg-white/5 hover:bg-white/10 text-xs text-zinc-300">Отмена</button>
+                    <button type="submit" class="py-2 rounded-xl bg-white text-black font-semibold">Войти</button>
                 </div>
             </form>
         </div>
     </div>
 
-    <!-- Слой 1: Медиа или пресет фона -->
-    <div id="media-bg-container" class="preset-gradient">
-        <img id="bg-image" class="hidden" alt="Фон" />
-        <video id="bg-video" class="hidden" autoplay loop muted playsinline></video>
-    </div>
-
-    <!-- Слой 2: Интерактивная 3D сцена -->
+    <div id="media-bg-container" class="preset-gradient"><img id="bg-image" class="hidden" /><video id="bg-video" class="hidden" autoplay loop muted playsinline></video></div>
     <canvas id="three-canvas"></canvas>
-
-    <!-- Слой 3: Блюр и затемнение -->
     <div id="backdrop-filter-layer"></div>
-
-    <!-- Слой 4: Атмосферные эффекты (Снег, Боке, Матрица, Виньетка, Сканлайны) -->
     <canvas id="fx-canvas"></canvas>
-    <div id="fx-vignette" class="opacity-0"></div>
-    <div id="fx-scanlines" class="opacity-0"></div>
-
-    <!-- Слой 5: Кастомный курсор -->
+    <div id="fx-vignette"></div>
+    <div id="fx-scanlines"></div>
     <canvas id="cursor-canvas"></canvas>
 
-    <!-- Плавающая панель управления в правом верхнем углу -->
     <div class="fixed top-4 right-4 z-30 flex items-center gap-2">
-        <!-- Компактный аудио-виджет -->
-        <div class="flex items-center gap-2.5 px-3.5 py-2 rounded-full bg-[#121218]/75 backdrop-blur-xl border border-white/[0.08] shadow-lg transition-all hover:border-white/[0.16]">
-            <button id="audio-toggle-btn" title="Включить / Пауза" class="w-7 h-7 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white transition">
-                <svg id="icon-play" class="w-3.5 h-3.5 translate-x-[0.5px]" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
-                <svg id="icon-pause" class="w-3.5 h-3.5 hidden" fill="currentColor" viewBox="0 0 24 24"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>
-            </button>
-            
-            <div class="hidden sm:flex flex-col max-w-[115px]">
-                <span id="current-track-name" class="text-[11px] font-medium text-zinc-200 truncate">Midnight Obsidian</span>
-                <span id="audio-status-text" class="text-[9px] font-mono text-zinc-500 uppercase tracking-wider">Нажмите Play</span>
-            </div>
-
-            <!-- Мини эквалайзер -->
-            <div id="visualizer-bars" class="flex items-end gap-[2px] h-3.5 px-1">
-                <div class="eq-bar h-1"></div>
-                <div class="eq-bar h-2"></div>
-                <div class="eq-bar h-1.5"></div>
-                <div class="eq-bar h-1"></div>
-            </div>
-
-            <!-- Громкость -->
-            <input id="volume-slider" type="range" min="0" max="1" step="0.01" value="0.5" title="Громкость" class="w-14 hidden md:block">
-        </div>
-
-        <!-- Кнопка открытия настроек (скрывается в гостевом режиме) -->
-        <button id="open-settings-btn" title="Настройки страницы" class="hidden p-2.5 rounded-full bg-[#121218]/75 hover:bg-white/10 backdrop-blur-xl border border-white/[0.08] hover:border-white/20 text-zinc-300 hover:text-white shadow-lg transition-all duration-300 group">
-            <svg class="w-5 h-5 transition-transform duration-500 group-hover:rotate-90" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/>
-                <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
-            </svg>
+        <button id="open-settings-btn" class="hidden p-2.5 rounded-full bg-[#121218]/75 hover:bg-white/10 backdrop-blur-xl border border-white/[0.08] text-zinc-300 hover:text-white shadow-lg transition-all">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
         </button>
     </div>
 
-    <!-- Главный контейнер визитки -->
     <main id="app-wrapper">
-        <div id="profile-card" class="glass-card w-full max-w-[440px] rounded-3xl p-7 sm:p-9 relative">
-            
-            <!-- Верхняя часть: Аватар + Инфо -->
+        <div id="profile-card" class="glass-card w-full max-w-[440px] rounded-3xl p-7 relative">
             <div class="flex flex-col items-center text-center">
-                <div id="avatar-secret-trigger" class="relative mb-5 animate-fade-up select-none" style="animation-delay: 0.05s;">
-                    <div class="w-24 h-24 sm:w-28 sm:h-28 rounded-full p-[2px] bg-gradient-to-b from-white/25 to-white/5 shadow-2xl">
-                        <img id="profile-avatar" src="https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?q=80&w=400&auto=format&fit=crop" onerror="this.src='https://placehold.co/200x200/14141c/e4e4e7?text=AVATAR'" alt="Аватар" class="w-full h-full object-cover rounded-full bg-zinc-900 pointer-events-none">
-                    </div>
-                    <!-- Статус-индикатор -->
-                    <span id="status-badge" class="absolute bottom-1 right-1 w-4 h-4 rounded-full bg-emerald-500 border-[3px] border-[#111117]" title="В сети"></span>
+                <div id="avatar-secret-trigger" class="relative mb-5 cursor-pointer select-none">
+                    <img id="profile-avatar" src="https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?q=80&w=400&auto=format&fit=crop" class="w-24 h-24 rounded-full object-cover">
+                    <span id="status-badge" class="absolute bottom-1 right-1 w-4 h-4 rounded-full bg-emerald-500 border-[3px] border-[#111117]"></span>
                 </div>
-
-                <!-- Имя и тег -->
-                <div class="animate-fade-up" style="animation-delay: 0.12s;">
-                    <h1 id="profile-name" class="text-2xl sm:text-[26px] font-semibold tracking-tight text-white flex items-center justify-center gap-1.5">
-                        Алексей Волков
-                    </h1>
-                    <p id="profile-handle" class="text-xs font-mono text-zinc-400 mt-1 tracking-wide">@alexey.dev</p>
-                </div>
-
-                <!-- Описание / Био -->
-                <p id="profile-bio" class="mt-3.5 text-sm text-zinc-300/90 leading-relaxed max-w-[340px] animate-fade-up" style="animation-delay: 0.18s;">
-                    Digital Designer & Frontend Developer. Создаю минималистичные интерфейсы и интерактивные веб-пространства.
-                </p>
-
-                <!-- Теги / Локация -->
-                <div id="profile-location-wrap" class="mt-3 flex items-center justify-center gap-1.5 text-[11px] font-mono text-zinc-500 animate-fade-up" style="animation-delay: 0.22s;">
-                    <svg class="w-3.5 h-3.5 text-zinc-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
-                    <span id="profile-location">Киев / Remote</span>
-                </div>
+                <h1 id="profile-name" class="text-2xl font-semibold text-white">Алексей Волков</h1>
+                <p id="profile-handle" class="text-xs font-mono text-zinc-400 mt-1">@alexey.dev</p>
+                <p id="profile-bio" class="mt-3.5 text-sm text-zinc-300/90 max-w-[340px]">Digital Designer & Frontend Developer.</p>
+                <div id="profile-location-wrap" class="mt-3 text-[11px] font-mono text-zinc-500"><span id="profile-location">Киев / Remote</span></div>
             </div>
-
-            <!-- Разделитель -->
-            <div class="h-px w-full bg-gradient-to-r from-transparent via-white/[0.08] to-transparent my-6"></div>
-
-            <!-- Список социальных сетей -->
-            <div id="social-links-container" class="flex flex-col gap-3">
-                <!-- Генерируется через JS -->
-            </div>
-
-            <!-- Нижний колонтитул карточки -->
-            <div class="mt-7 pt-3 flex items-center justify-between text-[11px] text-zinc-500 font-mono">
-                <button id="copy-link-btn" class="hover:text-zinc-300 transition flex items-center gap-1.5">
-                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>
-                    <span>Скопировать ссылку</span>
-                </button>
-                <button id="quick-edit-links-btn" class="hidden hover:text-zinc-300 transition">
-                    + Изменить
+            <div class="h-px w-full bg-white/[0.08] my-6"></div>
+            <div id="social-links-container" class="flex flex-col gap-3"></div>
+            <div class="mt-7 flex justify-between text-[11px] text-zinc-500 font-mono">
+                <button id="copy-link-btn" class="hover:text-zinc-300 flex items-center gap-1.5">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>
+                    Скопировать
                 </button>
             </div>
         </div>
     </main>
 
-    <!-- Модальная / Выдвижная панель настроек (Studio Drawer) -->
-    <div id="settings-drawer-backdrop" class="fixed inset-0 z-40 bg-black/60 backdrop-blur-sm hidden opacity-0 transition-opacity duration-300"></div>
+    <div id="settings-drawer-backdrop" class="fixed inset-0 z-40 bg-black/60 hidden opacity-0 transition-opacity"></div>
     
-    <aside id="settings-drawer" class="fixed top-0 right-0 z-50 h-full w-full max-w-[440px] bg-[#0c0c10]/95 backdrop-blur-2xl border-l border-white/[0.08] shadow-2xl transform translate-x-full transition-transform duration-300 ease-out flex flex-col">
-        <!-- Шапка панели -->
+    <aside id="settings-drawer" class="fixed top-0 right-0 z-50 h-full w-full max-w-[440px] bg-[#0c0c10]/95 backdrop-blur-2xl border-l border-white/[0.08] transform translate-x-full transition-transform duration-300 ease-out flex flex-col">
         <div class="px-6 py-4 border-b border-white/[0.08] flex items-center justify-between">
-            <div>
-                <h2 class="text-base font-semibold text-white">Студия визитки</h2>
-                <p class="text-[11px] text-zinc-400">Автосохранение активно • Режим владельца</p>
-            </div>
-            <div class="flex items-center gap-1.5">
-                <button id="lock-admin-btn" title="Выйти в режим гостя" class="px-2.5 py-1.5 rounded-xl bg-white/5 hover:bg-amber-500/20 text-[11px] text-zinc-300 hover:text-amber-300 border border-white/[0.06] transition">
-                    Скрыть панель
-                </button>
-                <button id="close-settings-btn" class="p-2 rounded-xl bg-white/5 hover:bg-white/10 text-zinc-400 hover:text-white transition">
-                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
-                </button>
-            </div>
+            <h2 class="text-base font-semibold text-white">Студия</h2>
+            <button id="close-settings-btn" class="p-2 rounded-xl bg-white/5 text-zinc-400 hover:text-white"><svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M6 18L18 6M6 6l12 12"/></svg></button>
         </div>
 
-        <!-- Вкладки (6 вкладок в 2 компактных ряда) -->
-        <div class="grid grid-cols-3 gap-1 p-2 mx-4 mt-3 rounded-xl bg-white/[0.03] border border-white/[0.06] text-[11px] font-medium">
-            <button data-tab="profile" class="tab-btn py-2 rounded-lg bg-white/10 text-white transition">Профиль</button>
-            <button data-tab="links" class="tab-btn py-2 rounded-lg text-zinc-400 hover:text-white transition">Соцсети</button>
-            <button data-tab="visuals" class="tab-btn py-2 rounded-lg text-zinc-400 hover:text-white transition">Фон и 3D</button>
-            <button data-tab="fx" class="tab-btn py-2 rounded-lg text-zinc-400 hover:text-white transition">Курсор и FX</button>
-            <button data-tab="audio" class="tab-btn py-2 rounded-lg text-zinc-400 hover:text-white transition">Музыка</button>
-            <button data-tab="security" class="tab-btn py-2 rounded-lg text-zinc-400 hover:text-white transition">Защита и Доступ</button>
+        <div class="grid grid-cols-3 gap-1 p-2 mx-4 mt-3 rounded-xl bg-white/[0.03] text-[11px] font-medium">
+            <button data-tab="profile" class="tab-btn py-2 rounded-lg bg-white/10 text-white">Профиль</button>
+            <button data-tab="links" class="tab-btn py-2 rounded-lg text-zinc-400">Ссылки</button>
+            <button data-tab="security" class="tab-btn py-2 rounded-lg text-zinc-400">Защита</button>
         </div>
 
-        <!-- Контент вкладок -->
         <div class="flex-1 overflow-y-auto p-6 space-y-6">
-            
-            <!-- ВКЛАДКА 1: ПРОФИЛЬ -->
             <div id="tab-profile" class="tab-content space-y-4">
-                <div>
-                    <label class="block text-xs text-zinc-400 mb-1.5">Аватар (ссылка или файл)</label>
-                    <div class="flex gap-2">
-                        <input id="input-avatar-url" type="text" placeholder="https://..." class="flex-1 bg-white/[0.04] border border-white/[0.08] rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-white/25">
-                        <label class="cursor-pointer px-3 py-2 rounded-xl bg-white/10 hover:bg-white/15 text-xs text-white font-medium transition flex items-center shrink-0">
-                            <span>Загрузить</span>
-                            <input id="input-avatar-file" type="file" accept="image/*" class="hidden">
-                        </label>
-                    </div>
-                </div>
-
-                <div>
-                    <label class="block text-xs text-zinc-400 mb-1.5">Имя / Никнейм</label>
-                    <input id="input-name" type="text" class="w-full bg-white/[0.04] border border-white/[0.08] rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-white/25">
-                </div>
-
-                <div>
-                    <label class="block text-xs text-zinc-400 mb-1.5">Короткий тег (@username)</label>
-                    <input id="input-handle" type="text" class="w-full bg-white/[0.04] border border-white/[0.08] rounded-xl px-3.5 py-2.5 text-sm text-white font-mono focus:outline-none focus:border-white/25">
-                </div>
-
-                <div>
-                    <label class="block text-xs text-zinc-400 mb-1.5">Описание (Био)</label>
-                    <textarea id="input-bio" rows="3" class="w-full bg-white/[0.04] border border-white/[0.08] rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-white/25 resize-none"></textarea>
-                </div>
-
-                <div class="grid grid-cols-2 gap-3">
-                    <div>
-                        <label class="block text-xs text-zinc-400 mb-1.5">Локация / Статус</label>
-                        <input id="input-location" type="text" class="w-full bg-white/[0.04] border border-white/[0.08] rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-white/25">
-                    </div>
-                    <div>
-                        <label class="block text-xs text-zinc-400 mb-1.5">Индикатор сети</label>
-                        <select id="input-status-color" class="w-full bg-[#16161d] border border-white/[0.08] rounded-xl px-3 py-2 text-xs text-white focus:outline-none">
-                            <option value="emerald">Онлайн (Зеленый)</option>
-                            <option value="amber">Не беспокоить (Янтарный)</option>
-                            <option value="rose">Занят (Красный)</option>
-                            <option value="none">Скрыть</option>
-                        </select>
-                    </div>
+                <div><label class="block text-xs text-zinc-400 mb-1">Имя</label><input id="input-name" type="text" class="w-full bg-white/[0.04] border border-white/[0.08] rounded-xl px-3 py-2 text-sm text-white"></div>
+                <div><label class="block text-xs text-zinc-400 mb-1">Тег</label><input id="input-handle" type="text" class="w-full bg-white/[0.04] border border-white/[0.08] rounded-xl px-3 py-2 text-sm text-white"></div>
+                <div><label class="block text-xs text-zinc-400 mb-1">Био</label><textarea id="input-bio" rows="3" class="w-full bg-white/[0.04] border border-white/[0.08] rounded-xl px-3 py-2 text-sm text-white"></textarea></div>
+                <div class="flex items-center justify-between mt-4">
+                    <span class="text-xs text-zinc-200">Включить 3D-фон</span>
+                    <input id="toggle-3d" type="checkbox" checked class="w-4 h-4">
                 </div>
             </div>
 
-            <!-- ВКЛАДКА 2: СОЦСЕТИ -->
-            <div id="tab-links" class="tab-content hidden space-y-5">
-                <!-- Форма добавления -->
-                <div class="p-4 rounded-2xl bg-white/[0.03] border border-white/[0.07] space-y-3">
-                    <h3 class="text-xs font-semibold uppercase tracking-wider text-zinc-300">Добавить ссылку</h3>
-                    <div class="grid grid-cols-2 gap-2">
-                        <select id="new-link-platform" class="bg-[#16161d] border border-white/[0.08] rounded-xl px-3 py-2 text-xs text-white focus:outline-none">
-                            <option value="telegram">Telegram</option>
-                            <option value="discord">Discord</option>
-                            <option value="github">GitHub</option>
-                            <option value="youtube">YouTube</option>
-                            <option value="twitch">Twitch</option>
-                            <option value="tiktok">TikTok</option>
-                            <option value="instagram">Instagram</option>
-                            <option value="steam">Steam</option>
-                            <option value="spotify">Spotify</option>
-                            <option value="vk">VK</option>
-                            <option value="website">Личный сайт</option>
-                        </select>
-                        <input id="new-link-title" type="text" placeholder="Название (напр. Мой ТГ)" class="bg-white/[0.04] border border-white/[0.08] rounded-xl px-3 py-2 text-xs text-white focus:outline-none">
-                    </div>
+            <div id="tab-links" class="tab-content hidden space-y-4">
+                <div class="p-3 rounded-xl bg-white/[0.03] border border-white/[0.07] space-y-2">
+                    <input id="new-link-title" type="text" placeholder="Название" class="w-full bg-white/[0.04] rounded-lg px-3 py-2 text-xs text-white">
+                    <input id="new-link-url" type="url" placeholder="https://..." class="w-full bg-white/[0.04] rounded-lg px-3 py-2 text-xs text-white">
+                    <button id="add-link-btn" class="w-full py-2 rounded-lg bg-white text-black font-semibold text-xs">Добавить</button>
+                </div>
+                <div id="settings-links-list" class="space-y-2"></div>
+            </div>
+
+            <div id="tab-security" class="tab-content hidden space-y-4">
+                <div class="p-4 rounded-xl bg-white/[0.03] border border-white/[0.07] space-y-3">
+                    <h3 class="text-xs font-semibold text-zinc-200">Сменить PIN-код</h3>
                     <div class="flex gap-2">
-                        <input id="new-link-url" type="url" placeholder="https://t.me/username" class="flex-1 bg-white/[0.04] border border-white/[0.08] rounded-xl px-3 py-2 text-xs text-white focus:outline-none">
-                        <button id="add-link-btn" class="px-4 py-2 rounded-xl bg-white text-black hover:bg-zinc-200 text-xs font-semibold transition shrink-0">
-                            Добавить
-                        </button>
-                    </
+                        <input id="new-admin-pin-input" type="password" placeholder="Новый PIN" class="flex-1 bg-white/[0.04] rounded-lg px-3 py-2 text-xs text-white">
+                        <button id="save-admin-pin-btn" class="px-3 py-2 rounded-lg bg-white text-black font-semibold text-xs">Сохранить</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="p-4 border-t border-white/[0.08] bg-[#09090d]">
+            <button id="export-html-btn" class="w-full py-2.5 rounded-xl bg-white text-black font-semibold text-xs">Скачать index.html</button>
+        </div>
+    </aside>
+
+    <div id="toast-notification" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-[110] px-4 py-2.5 rounded-full bg-[#181820] border border-white/15 text-xs text-white opacity-0 transition-all translate-y-2 pointer-events-none"></div>
+
+    <script id="embedded-config" type="application/json">
+    {
+        "profile": { "name": "Алексей Волков", "handle": "@alexey.dev", "bio": "Digital Designer", "location": "Киев", "avatar": "https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?q=80&w=400", "statusColor": "emerald" },
+        "visuals": { "enable3D": true },
+        "security": { "adminPinHash": "03ac674216f3e15c761ee1a5e255f067953623c8b388b4459e13f978d7c846f4", "gateEnabled": false },
+        "links": [ { "id": "1", "platform": "telegram", "title": "Telegram", "url": "https://t.me/" } ]
+    }
+    </script>
+
+    <script>
+        const PLATFORM_ICONS = { telegram: `<svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M11.944 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0a12 12 0 0 0-.056 0zm4.962 7.224c.1-.002.321.023.465.14a.506.506 0 0 1 .171.325c.016.093.036.306.02.472-.18 1.898-.962 6.502-1.36 8.627-.168.9-.499 1.201-.82 1.23-.696.065-1.225-.46-1.9-.902-1.056-.693-1.653-1.124-2.678-1.8-1.185-.78-.417-1.21.258-1.91.177-.184 3.247-2.977 3.307-3.23.007-.032.014-.15-.056-.212s-.174-.041-.249-.024c-.106.024-1.793 1.14-5.061 3.345-.48.33-.913.49-1.302.48-.428-.008-1.252-.241-1.865-.44-.752-.245-1.349-.374-1.297-.789.027-.216.325-.437.893-.663 3.498-1.524 5.83-2.529 6.998-3.014 3.332-1.386 4.025-1.627 4.476-1.635z"/></svg>`, website: `<svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 12a9 9 0 01-9 9m9-9a9 9 0 00-9-9m9 9H3m9 9a9 9 0 01-9-9m9 9c1.657 0 3-4.03 3-9s-1.343-9-3-9m0 18c-1.657 0-3-4.03-3-9s1.343-9 3-9"/></svg>` };
+
+        async function sha256Hex(str) {
+            const buf = new TextEncoder().encode(str);
+            const hash = await crypto.subtle.digest('SHA-256', buf);
+            return Array.from(new Uint8Array(hash)).map(b => b.toString(16).padStart(2, '0')).join('');
+        }
+
+        let appState = JSON.parse(document.getElementById('embedded-config').textContent);
+        let isAdminUnlocked = false;
+        const STORAGE_KEY = 'biolink_v3';
+
+        function saveState() { localStorage.setItem(STORAGE_KEY, JSON.stringify(appState)); }
+        
+        function loadState() {
+            try {
+                const saved = localStorage.getItem(STORAGE_KEY);
+                if (saved) {
+                    const parsed = JSON.parse(saved);
+                    appState = { ...appState, ...parsed, profile: { ...appState.profile, ...parsed.profile }, visuals: { ...appState.visuals, ...parsed.visuals }, security: { ...appState.security, ...parsed.security }, links: parsed.links || appState.links };
+                }
+            } catch(e) {}
+        }
+
+        function showToast(msg) {
+            const t = document.getElementById('toast-notification');
+            t.textContent = msg;
+            t.classList.remove('opacity-0', 'translate-y-2');
+            setTimeout(() => t.classList.add('opacity-0', 'translate-y-2'), 2500);
+        }
+
+        function renderProfile() {
+            document.getElementById('profile-name').textContent = appState.profile.name;
+            document.getElementById('profile-handle').textContent = appState.profile.handle;
+            document.getElementById('profile-bio').textContent = appState.profile.bio;
+            document.getElementById('profile-location').textContent = appState.profile.location;
+            document.getElementById('profile-avatar').src = appState.profile.avatar;
+            document.getElementById('status-badge').className = `absolute bottom-1 right-1 w-4 h-4 rounded-full border-[3px] border-[#111117] bg-${appState.profile.statusColor || 'emerald'}-500 ${appState.profile.statusColor === 'none' ? 'hidden' : ''}`;
+        }
+
+        function renderLinks() {
+            const container = document.getElementById('social-links-container');
+            container.innerHTML = '';
+            appState.links.forEach(link => {
+                const a = document.createElement('a');
+                a.href = link.url;
+                a.target = '_blank';
+                a.className = 'social-link-btn w-full flex items-center gap-3 px-4 py-3 rounded-2xl';
+                a.innerHTML = `<span class="text-zinc-400">${PLATFORM_ICONS[link.platform] || PLATFORM_ICONS.website}</span><span class="text-sm text-zinc-200 font-medium">${link.title}</span>`;
+                container.appendChild(a);
+            });
+        }
+
+        function updateAdminVisibility() {
+            document.getElementById('open-settings-btn').classList.toggle('hidden', !isAdminUnlocked);
+        }
+
+        window.promptAdminUnlock = () => {
+            if (isAdminUnlocked) return document.getElementById('open-settings-btn').click();
+            const m = document.getElementById('admin-pin-modal');
+            m.classList.remove('hidden'); m.classList.add('flex');
+            setTimeout(() => document.getElementById('admin-pin-input').focus(), 50);
+        };
+
+        // Защита и PIN
+        document.getElementById('admin-pin-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const val = document.getElementById('admin-pin-input').value.trim();
+            if (await sha256Hex(val) === appState.security.adminPinHash) {
+                isAdminUnlocked = true;
+                sessionStorage.setItem('admin_unlocked', '1');
+                document.getElementById('admin-pin-modal').classList.add('hidden');
+                document.getElementById('admin-pin-modal').classList.remove('flex');
+                updateAdminVisibility();
+                document.getElementById('open-settings-btn').click();
+                showToast('Режим владельца активирован');
+            } else {
+                document.getElementById('admin-pin-box').classList.add('animate-shake');
+                setTimeout(() => document.getElementById('admin-pin-box').classList.remove('animate-shake'), 400);
+                showToast('Неверный PIN');
+            }
+        });
+
+        document.getElementById('cancel-pin-btn').addEventListener('click', () => {
+            document.getElementById('admin-pin-modal').classList.add('hidden');
+            document.getElementById('admin-pin-modal').classList.remove('flex');
+        });
+
+        // Клик по аватарке (3 раза)
+        let avatarClicks = 0, avatarTimer;
+        document.getElementById('avatar-secret-trigger').addEventListener('click', () => {
+            avatarClicks++;
+            clearTimeout(avatarTimer);
+            if (avatarClicks >= 3) { avatarClicks = 0; promptAdminUnlock(); }
+            else { avatarTimer = setTimeout(() => avatarClicks = 0, 1200); }
+        });
+
+        // Горячие клавиши
+        document.addEventListener('keydown', (e) => {
+            if (e.ctrlKey && e.shiftKey && (e.code === 'KeyE' || e.key.toLowerCase() === 'у')) {
+                e.preventDefault(); promptAdminUnlock();
+            }
+        });
+
+        // Инициализация панели
+        document.getElementById('open-settings-btn').addEventListener('click', () => {
+            document.getElementById('settings-drawer-backdrop').classList.remove('hidden');
+            requestAnimationFrame(() => {
+                document.getElementById('settings-drawer-backdrop').classList.remove('opacity-0');
+                document.getElementById('settings-drawer').classList.remove('translate-x-full');
+            });
+        });
+
+        document.getElementById('close-settings-btn').addEventListener('click', () => {
+            document.getElementById('settings-drawer-backdrop').classList.add('opacity-0');
+            document.getElementById('settings-drawer').classList.add('translate-x-full');
+            setTimeout(() => document.getElementById('settings-drawer-backdrop').classList.add('hidden'), 300);
+        });
+
+        document.querySelectorAll('.tab-btn').forEach(btn => btn.addEventListener('click', () => {
+            document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('bg-white/10', 'text-white'));
+            btn.classList.add('bg-white/10', 'text-white');
+            document.querySelectorAll('.tab-content').forEach(c => c.classList.add('hidden'));
+            document.getElementById(`tab-${btn.dataset.tab}`).classList.remove('hidden');
+        }));
+
+        // Слушатели полей
+        document.getElementById('input-name').addEventListener('input', e => { appState.profile.name = e.target.value; renderProfile(); saveState(); });
+        document.getElementById('input-handle').addEventListener('input', e => { appState.profile.handle = e.target.value; renderProfile(); saveState(); });
+        document.getElementById('input-bio').addEventListener('input', e => { appState.profile.bio = e.target.value; renderProfile(); saveState(); });
+        document.getElementById('toggle-3d').addEventListener('change', e => { appState.visuals.enable3D = e.target.checked; saveState(); });
+
+        document.getElementById('add-link-btn').addEventListener('click', () => {
+            const title = document.getElementById('new-link-title').value.trim();
+            const url = document.getElementById('new-link-url').value.trim();
+            if (!title || !url) return showToast('Заполните поля');
+            appState.links.push({ id: Date.now().toString(), platform: 'website', title, url });
+            saveState(); renderLinks();
+            document.getElementById('new-link-title').value = '';
+            document.getElementById('new-link-url').value = '';
+            showToast('Ссылка добавлена');
+        });
+
+        document.getElementById('save-admin-pin-btn').addEventListener('click', async () => {
+            const pin = document.getElementById('new-admin-pin-input').value.trim();
+            if (pin.length < 4) return showToast('Минимум 4 символа');
+            appState.security.adminPinHash = await sha256Hex(pin);
+            saveState(); showToast('PIN обновлен');
+            document.getElementById('new-admin-pin-input').value = '';
+        });
+
+        // Экспорт HTML
+        document.getElementById('export-html-btn').addEventListener('click', () => {
+            const cloneDoc = document.documentElement.cloneNode(true);
+            cloneDoc.querySelector('#embedded-config').textContent = JSON.stringify(appState, null, 4);
+            const blob = new Blob(['<!DOCTYPE html>\n' + cloneDoc.outerHTML], { type: 'text/html;charset=utf-8' });
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(blob);
+            a.download = 'index.html';
+            a.click();
+            showToast('Файл скачан!');
+        });
+
+        // 3D Сцена
+        function initThree() {
+            if (typeof THREE === 'undefined') return;
+            const canvas = document.getElementById('three-canvas');
+            const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true });
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            const scene = new THREE.Scene();
+            const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 100);
+            camera.position.z = 6;
+            const group = new THREE.Group();
+            scene.add(group);
+            
+            const geo = new THREE.IcosahedronGeometry(1.4, 1);
+            const mat = new THREE.MeshBasicMaterial({ color: 0xa5b4fc, wireframe: true, transparent: true, opacity: 0.22 });
+            const mesh = new THREE.Mesh(geo, mat);
+            group.add(mesh);
+
+            window.addEventListener('resize', () => {
+                camera.aspect = window.innerWidth / window.innerHeight;
+                camera.updateProjectionMatrix();
+                renderer.setSize(window.innerWidth, window.innerHeight);
+            });
+
+            function animate() {
+                requestAnimationFrame(animate);
+                if (!appState.visuals.enable3D) return;
+                group.rotation.y += 0.002;
+                group.rotation.x += 0.001;
+                renderer.render(scene, camera);
+            }
+            animate();
+        }
+
+        // Инициализация при загрузке
+        window.onload = () => {
+            loadState();
+            renderProfile();
+            renderLinks();
+            if (sessionStorage.getItem('admin_unlocked') === '1') isAdminUnlocked = true;
+            updateAdminVisibility();
+            initThree();
+        };
+    </script>
+</body>
+</html>
