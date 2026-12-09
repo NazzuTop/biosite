@@ -1354,53 +1354,156 @@
             renderLoop();
         }
 
-                meshOuter = new THREE.Mesh(geoOuter, wireMaterial);
-                meshInner = new THREE.Mesh(geoInner, innerCoreMaterial);
+                
+        // Восстановленная функция 3D-сцены
+        function initThreeScene() {
+            const canvas = document.getElementById('three-canvas');
+
+            if (!canvas || typeof THREE === 'undefined') {
+                console.warn('3D-сцена недоступна: Three.js или canvas не найдены.');
+                return;
+            }
+
+            let renderer;
+
+            try {
+                renderer = new THREE.WebGLRenderer({
+                    canvas: canvas,
+                    alpha: true,
+                    antialias: true
+                });
+            } catch (error) {
+                console.warn('Не удалось запустить WebGL:', error);
+                return;
+            }
+
+            const scene = new THREE.Scene();
+
+            const camera = new THREE.PerspectiveCamera(
+                45,
+                window.innerWidth / Math.max(window.innerHeight, 1),
+                0.1,
+                100
+            );
+
+            camera.position.z = 6;
+
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+            renderer.setSize(window.innerWidth, window.innerHeight);
+
+            const mainGroup = new THREE.Group();
+            scene.add(mainGroup);
+
+            const wireMaterial = new THREE.MeshBasicMaterial({
+                color: 0xa5b4fc,
+                wireframe: true,
+                transparent: true,
+                opacity: 0.22
+            });
+
+            const innerCoreMaterial = new THREE.MeshBasicMaterial({
+                color: 0xc4b5fd,
+                transparent: true,
+                opacity: 0.12
+            });
+
+            let meshOuter = null;
+            let meshInner = null;
+            let currentOuterGeometry = null;
+            let currentInnerGeometry = null;
+
+            function geometryForShape(shape) {
+                switch (shape) {
+                    case 'sphere':
+                    case 'globe':
+                        return new THREE.SphereGeometry(1.35, 24, 18);
+                    case 'torus':
+                        return new THREE.TorusKnotGeometry(0.9, 0.28, 120, 12);
+                    case 'octahedron':
+                        return new THREE.OctahedronGeometry(1.45, 1);
+                    case 'dodecahedron':
+                        return new THREE.DodecahedronGeometry(1.35, 1);
+                    case 'box':
+                    case 'cube':
+                        return new THREE.BoxGeometry(1.9, 1.9, 1.9, 3, 3, 3);
+                    case 'icosahedron':
+                    default:
+                        return new THREE.IcosahedronGeometry(1.4, 1);
+                }
+            }
+
+            function buildGeometry(shape) {
+                if (currentOuterGeometry) currentOuterGeometry.dispose();
+                if (currentInnerGeometry) currentInnerGeometry.dispose();
+
+                if (meshOuter) mainGroup.remove(meshOuter);
+                if (meshInner) mainGroup.remove(meshInner);
+
+                currentOuterGeometry = geometryForShape(shape);
+                currentInnerGeometry = geometryForShape(shape);
+
+                meshOuter = new THREE.Mesh(currentOuterGeometry, wireMaterial);
+                meshInner = new THREE.Mesh(currentInnerGeometry, innerCoreMaterial);
+
+                meshInner.scale.setScalar(0.48);
+
                 mainGroup.add(meshOuter);
                 mainGroup.add(meshInner);
             }
 
             buildGeometry(appState.visuals.shape3D);
 
-            // Тонкие частицы в пространстве
+            // Частицы
             const particlesCount = 260;
             const posArray = new Float32Array(particlesCount * 3);
+
             for (let i = 0; i < particlesCount * 3; i++) {
                 posArray[i] = (Math.random() - 0.5) * 14;
             }
+
             const particlesGeo = new THREE.BufferGeometry();
-            particlesGeo.setAttribute('position', new THREE.BufferAttribute(posArray, 3));
+            particlesGeo.setAttribute(
+                'position',
+                new THREE.BufferAttribute(posArray, 3)
+            );
+
             const particlesMat = new THREE.PointsMaterial({
                 size: 0.025,
                 color: 0xd4d4d8,
                 transparent: true,
                 opacity: 0.45
             });
+
             const particlesMesh = new THREE.Points(particlesGeo, particlesMat);
             scene.add(particlesMesh);
 
-            // Обновление настроек 3D из UI
+            // Обновление настроек
             let currentShape = appState.visuals.shape3D;
+
             window.updateThreeSceneConfig = (vis) => {
                 if (vis.shape3D !== currentShape) {
                     currentShape = vis.shape3D;
                     buildGeometry(currentShape);
                 }
-                const factor = vis.intensity3D / 60;
+
+                const factor = (Number(vis.intensity3D) || 0) / 60;
+
                 wireMaterial.opacity = Math.min(0.55, 0.22 * factor);
                 innerCoreMaterial.opacity = Math.min(0.35, 0.12 * factor);
                 particlesMat.opacity = Math.min(0.85, 0.45 * factor);
             };
 
-            // Отслеживание мыши
-            let targetX = 0, targetY = 0;
+            // Реакция на мышь
+            let targetX = 0;
+            let targetY = 0;
+
             document.addEventListener('mousemove', (e) => {
                 targetX = (e.clientX / window.innerWidth - 0.5) * 0.8;
                 targetY = (e.clientY / window.innerHeight - 0.5) * 0.8;
             });
 
             window.addEventListener('resize', () => {
-                camera.aspect = window.innerWidth / window.innerHeight;
+                camera.aspect = window.innerWidth / Math.max(window.innerHeight, 1);
                 camera.updateProjectionMatrix();
                 renderer.setSize(window.innerWidth, window.innerHeight);
             });
@@ -1410,35 +1513,45 @@
             function animate() {
                 requestAnimationFrame(animate);
 
-                const energy = audioEngine.getEnergy(); // 0..1
+                const energy = audioEngine.getEnergy();
 
-                // Обновляем мини-эквалайзер в углу
                 if (audioEngine.isPlaying) {
                     const t = performance.now() * 0.008;
+
                     eqBars.forEach((bar, i) => {
-                        const h = 4 + Math.abs(Math.sin(t + i * 1.3)) * (8 + energy * 16);
+                        const h = 4 + Math.abs(Math.sin(t + i * 1.3)) *
+                            (8 + energy * 16);
+
                         bar.style.height = `${Math.min(14, h)}px`;
                     });
                 } else {
-                    eqBars.forEach((bar) => bar.style.height = '4px');
+                    eqBars.forEach((bar) => {
+                        bar.style.height = '4px';
+                    });
                 }
 
                 if (!appState.visuals.enable3D) return;
 
-                // Плавное вращение + реакция на музыку
                 const pulseScale = 1 + energy * 0.28;
+
                 mainGroup.rotation.y += 0.0025 + energy * 0.012;
                 mainGroup.rotation.x += 0.0012;
-                mainGroup.scale.lerp(new THREE.Vector3(pulseScale, pulseScale, pulseScale), 0.12);
+
+                mainGroup.scale.lerp(
+                    new THREE.Vector3(pulseScale, pulseScale, pulseScale),
+                    0.12
+                );
 
                 if (meshInner) {
                     meshInner.rotation.y -= 0.005;
                     meshInner.rotation.z += 0.003;
                 }
 
-                // Реакция на курсор
-                mainGroup.position.x += (targetX - mainGroup.position.x) * 0.04;
-                mainGroup.position.y += (-targetY - mainGroup.position.y) * 0.04;
+                mainGroup.position.x +=
+                    (targetX - mainGroup.position.x) * 0.04;
+
+                mainGroup.position.y +=
+                    (-targetY - mainGroup.position.y) * 0.04;
 
                 particlesMesh.rotation.y -= 0.0008;
                 particlesMesh.rotation.x += 0.0004;
@@ -1447,6 +1560,8 @@
             }
 
             animate();
+        }
+
         }
 
         /**
